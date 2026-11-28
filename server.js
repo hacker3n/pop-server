@@ -1871,6 +1871,11 @@ app.post('/admin/delete-device', requireAdmin, async (req, res) => {
   res.redirect('/admin');
 });
 
+// Health check (Render)
+app.get('/health', (req, res) => {
+  res.json({ ok: true, service: 'pop-server', time: new Date().toISOString() });
+});
+
 // Pornire Server
 app.listen(PORT, async () => {
   console.log(`[POP-SERVER] Pornit cu succes pe portul ${PORT}`);
