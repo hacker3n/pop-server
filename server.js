@@ -539,12 +539,13 @@ app.post(['/api/activate-device', '/api/license/activate'], async (req, res) => 
 // 3. Remote Config & Live UI Endpoint (Nume Butoane, Prețuri, Telegram)
 app.get(['/api/app-config', '/api/app/config'], async (req, res) => {
   const cfg = await getAppConfig();
+  const dbVer = parseInt(cfg.latest_version_code || '48', 10);
   res.json({
-    latest_version_code: Math.max(parseInt(cfg.latest_version_code || '47', 10), 47),
-    latest_version_name: '2.6.9.22',
-    update_url: cfg.update_url || 'https://pop-server-production.up.railway.app/download/SHS_Final.apk',
-    apk_url: cfg.update_url || 'https://pop-server-production.up.railway.app/download/SHS_Final.apk',
-    update_notes: cfg.update_notes || '',
+    latest_version_code: dbVer < 48 ? 48 : dbVer,
+    latest_version_name: cfg.latest_version_name || '2.6.9.23',
+    update_url: 'https://pop-server-production.up.railway.app/download/POP_Final.apk',
+    apk_url: 'https://pop-server-production.up.railway.app/download/POP_Final.apk',
+    update_notes: cfg.update_notes || 'Actualizare POP: Buton test anulare (Floating) și reglaj viteză continuu.',
     telegram: cfg.telegram_support_user || 'neki002',
     group_url: `https://t.me/${cfg.telegram_support_user || 'neki002'}`,
     shared_geocoder: true,
