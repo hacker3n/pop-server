@@ -114,8 +114,6 @@ async function initDb() {
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMP;
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS radar_active BOOLEAN DEFAULT false;
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS cancel_active BOOLEAN DEFAULT false;
-      UPDATE devices SET model = 'Lenovo Legion Y700 gen4' WHERE device_id = 'acd8baad0dd2b78e';
-      UPDATE devices SET model = 'Google Pixel' WHERE device_id = 'a4ed3e0f12bbea0c';
     `);
     console.log('[DB] Schemă inițializată cu succes');
   } catch (err) {
