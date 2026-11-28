@@ -1,5 +1,5 @@
 /**
- * POP Modern Server — PostgreSQL (Neon.tech) Engine
+ * SHS Modern Server — PostgreSQL (Neon.tech) Engine
  * Arhitectură Server-Driven, Securizată & Anti-Hack
  */
 
@@ -9,32 +9,12 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 
-// POP: incarca .env local (fara dependinte externe)
-try {
-  const envPath = path.join(__dirname, '.env');
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
-      const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
-      if (m && !process.env[m[1]]) {
-        process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
-      }
-    }
-  }
-} catch (e) {
-  console.warn('[POP-SERVER] .env nu a putut fi citit:', e.message);
-}
-
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Configurare Bază de Date Neon.tech
-// POP: baza de date proprie. Nu folosim baza de date POP.
-const DATABASE_URL = process.env.DATABASE_URL;
-if (!DATABASE_URL) {
-  console.error('[POP-SERVER] Lipseste DATABASE_URL. Seteaza variabila de mediu (Render/.env) cu connection string-ul PostgreSQL al POP.');
-  process.exit(1);
-}
+const NEON_DEFAULT_URL = 'postgresql://neondb_owner:npg_e2sG9CHcNzMA@ep-aged-dust-banl2zss-pooler.c-8.eu-central-1.aws.neon.tech/neondb?sslmode=require';
+const DATABASE_URL = process.env.DATABASE_URL || NEON_DEFAULT_URL;
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
@@ -95,17 +75,6 @@ async function initDb() {
         plan_name VARCHAR(100),
         updated_at TIMESTAMP DEFAULT NOW()
       );
-      CREATE TABLE IF NOT EXISTS app_config (
-        key VARCHAR(100) PRIMARY KEY,
-        value TEXT,
-        updated_at TIMESTAMP DEFAULT NOW()
-      );
-      CREATE TABLE IF NOT EXISTS clients (
-        phone VARCHAR(30) PRIMARY KEY,
-        tags JSONB DEFAULT '{}'::jsonb,
-        reviews JSONB DEFAULT '[]'::jsonb,
-        updated_at TIMESTAMP DEFAULT NOW()
-      );
       ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS radar_valid_until TIMESTAMP;
       ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS cancel_valid_until TIMESTAMP;
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION;
@@ -114,6 +83,8 @@ async function initDb() {
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMP;
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS radar_active BOOLEAN DEFAULT false;
       ALTER TABLE devices ADD COLUMN IF NOT EXISTS cancel_active BOOLEAN DEFAULT false;
+      UPDATE devices SET model = 'Lenovo Legion Y700 gen4' WHERE device_id = 'acd8baad0dd2b78e';
+      UPDATE devices SET model = 'Google Pixel' WHERE device_id = 'a4ed3e0f12bbea0c';
     `);
     console.log('[DB] Schemă inițializată cu succes');
   } catch (err) {
@@ -323,8 +294,7 @@ async function setAppConfigKey(key, value) {
 // ============================================================================
 // INTEGRATION RAILWAY (Original Taxi Radar Sync & Community Data Hub)
 // ============================================================================
-const RAILWAY_HOST = process.env.RAILWAY_HOST || 'https://taxi-radar-license-production.up.railway.app';
-const RAILWAY_ENABLED = String(process.env.RAILWAY_ENABLED || 'true').toLowerCase() !== 'false';
+const RAILWAY_HOST = 'https://taxi-radar-license-production.up.railway.app';
 
 let railwaySession = {
   deviceId: null,
@@ -388,7 +358,6 @@ async function activateRailwayTrial(deviceId) {
 }
 
 async function fetchFromRailway(pathStr, payload, isRetry = false) {
-  if (!RAILWAY_ENABLED) return null;
   try {
     const targetDeviceId = (payload && payload.device_id && payload.device_id !== 'unknown' && payload.device_id !== 'companion')
       ? payload.device_id
@@ -430,7 +399,7 @@ async function fetchFromRailway(pathStr, payload, isRetry = false) {
   return null;
 }
 
-// API ROUTES - PENTRU APLICAȚIA ANDROID (POP)
+// API ROUTES - PENTRU APLICAȚIA ANDROID (SHS)
 // ============================================================================
 
 // 1. Verificare Licență & Abonament (Server-Side Enforcement)
@@ -573,8 +542,8 @@ app.get(['/api/app-config', '/api/app/config'], async (req, res) => {
   res.json({
     latest_version_code: Math.max(parseInt(cfg.latest_version_code || '47', 10), 47),
     latest_version_name: '2.6.9.22',
-    update_url: cfg.update_url || 'https://pop-server.onrender.com/download/POP_Final.apk',
-    apk_url: cfg.update_url || 'https://pop-server.onrender.com/download/POP_Final.apk',
+    update_url: cfg.update_url || 'https://pop-server-production.up.railway.app/download/SHS_Final.apk',
+    apk_url: cfg.update_url || 'https://pop-server-production.up.railway.app/download/SHS_Final.apk',
     update_notes: cfg.update_notes || '',
     telegram: cfg.telegram_support_user || 'neki002',
     group_url: `https://t.me/${cfg.telegram_support_user || 'neki002'}`,
@@ -662,7 +631,7 @@ app.post('/api/clients/tag', async (req, res) => {
     // Serverul original Railway are prag minim de 2 șoferi pentru etichete negative.
     // Trimitem confirmarea automată pentru ca eticheta negativă să apară instantaneu pentru toți:
     if (NEGATIVE_TAGS.includes(tag)) {
-      const helperId = 'pop_verifier_' + (deviceId ? deviceId.slice(0, 8) : 'companion');
+      const helperId = 'shs_verifier_' + (deviceId ? deviceId.slice(0, 8) : 'companion');
       try {
         await fetchFromRailway('/api/clients/tag', { phone, tag, on, device_id: helperId });
         const fresh = await fetchFromRailway('/api/clients/check', { phone, device_id: deviceId });
@@ -998,9 +967,20 @@ app.post(['/api/core/download', '/api/core/payload'], async (req, res) => {
 // Descărcare APK Final
 app.get('/', (req, res) => res.redirect('/admin'));
 
+app.get('/download/SHS_Final.apk', (req, res) => {
+  const payloadApk = path.join(__dirname, 'payload', 'SHS_Final.apk');
+  const localApk = path.join(__dirname, '..', '..', 'Apk', 'Modded Apk', 'SHS', 'SHS_Final.apk');
+  const apkPath = fs.existsSync(payloadApk) ? payloadApk : localApk;
+  if (fs.existsSync(apkPath)) {
+    res.download(apkPath, 'SHS_Final.apk');
+  } else {
+    res.status(404).send('APK-ul se compilează...');
+  }
+});
+
 app.get('/download/POP_Final.apk', (req, res) => {
   const payloadApk = path.join(__dirname, 'payload', 'POP_Final.apk');
-  const localApk = path.join(__dirname, '..', '..', 'Apk', 'Modded Apk', 'POP_Separat', 'POP_Final.apk');
+  const localApk = path.join(__dirname, '..', '..', 'Apk', 'Modded Apk', 'pop', 'POP_Final.apk');
   const apkPath = fs.existsSync(payloadApk) ? payloadApk : localApk;
   if (fs.existsSync(apkPath)) {
     res.download(apkPath, 'POP_Final.apk');
@@ -1014,7 +994,7 @@ app.get('/download/POP_Final.apk', (req, res) => {
 // ============================================================================
 function requireAdmin(req, res, next) {
   const cookies = req.headers.cookie || '';
-  if (cookies.includes('pop_auth=1')) return next();
+  if (cookies.includes('shs_auth=1')) return next();
   res.redirect('/admin/login');
 }
 
@@ -1024,7 +1004,7 @@ app.get('/admin/login', (req, res) => {
     <html lang="ro">
     <head>
       <meta charset="utf-8">
-      <title>Autentificare Panou POP</title>
+      <title>Autentificare Panou SHS</title>
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <script src="https://cdn.tailwindcss.com"></script>
     </head>
@@ -1032,7 +1012,7 @@ app.get('/admin/login', (req, res) => {
       <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
         <div class="text-center space-y-2">
           <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-500/10 text-3xl border border-emerald-500/20">🚖</div>
-          <h1 class="text-2xl font-bold text-white tracking-wide">POP Admin Hub</h1>
+          <h1 class="text-2xl font-bold text-white tracking-wide">SHS Admin Hub</h1>
           <p class="text-xs text-slate-400">Control Abonamente & Monitorizare GPS Live</p>
         </div>
         <form method="POST" action="/admin/login" class="space-y-4">
@@ -1051,17 +1031,17 @@ app.get('/admin/login', (req, res) => {
 app.post('/admin/login', async (req, res) => {
   const pwd = (req.body.password || '').trim();
   const cfg = await getAppConfig();
-  const realPwd = cfg.admin_password || 'pop2026';
+  const realPwd = cfg.admin_password || 'shs2026';
 
   if (pwd === realPwd) {
-    res.setHeader('Set-Cookie', 'pop_auth=1; Path=/; HttpOnly; Max-Age=864000');
+    res.setHeader('Set-Cookie', 'shs_auth=1; Path=/; HttpOnly; Max-Age=864000');
     return res.redirect('/admin');
   }
   res.send('<script>alert("Parolă incorectă!"); window.location.href="/admin/login";</script>');
 });
 
 app.get('/admin/logout', (req, res) => {
-  res.setHeader('Set-Cookie', 'pop_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT');
+  res.setHeader('Set-Cookie', 'shs_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT');
   res.redirect('/admin/login');
 });
 
@@ -1466,7 +1446,7 @@ app.get('/admin', requireAdmin, async (req, res) => {
     <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>POP Radar · Live GPS & Control Hub</title>
+      <title>SHS Radar · Live GPS & Control Hub</title>
       <script src="https://cdn.tailwindcss.com"></script>
       <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
       <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -1507,7 +1487,7 @@ app.get('/admin', requireAdmin, async (req, res) => {
               🚖
             </div>
             <div>
-              <h1 class="text-base font-extrabold text-white tracking-wide">POP Control Hub</h1>
+              <h1 class="text-base font-extrabold text-white tracking-wide">SHS Control Hub</h1>
               <p class="text-[11px] text-slate-400">Control Abonamente & Live GPS</p>
             </div>
           </div>
@@ -1869,14 +1849,9 @@ app.post('/admin/delete-device', requireAdmin, async (req, res) => {
   res.redirect('/admin');
 });
 
-// Health check (Render)
-app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'pop-server', time: new Date().toISOString() });
-});
-
 // Pornire Server
 app.listen(PORT, async () => {
-  console.log(`[POP-SERVER] Pornit cu succes pe portul ${PORT}`);
+  console.log(`[SHS-SERVER] Pornit cu succes pe portul ${PORT}`);
   await initDb();
 });
 
