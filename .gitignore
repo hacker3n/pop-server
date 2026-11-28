@@ -1,0 +1,8 @@
+node_modules/
+npm-debug.log*
+*.log
+bsb.apk
+POP_Final (1).apk
+payload/*.jar
+
+.env

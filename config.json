@@ -1,0 +1,19 @@
+{
+  "admin_password": "pop2026",
+  "latest_version_code": 47,
+  "latest_version_name": "2.6.9.22",
+  "min_version_code": 1,
+  "update_url": "https://pop-server.onrender.com/download/POP_Final.apk",
+  "apk_url": "https://pop-server.onrender.com/download/POP_Final.apk",
+  "update_notes": "POP 2.6.9.22 - server separat POP.",
+  "shared_geocoder": true,
+  "telegram": "neki002",
+  "phone": "",
+  "mia_phone": "",
+  "mia_name": "",
+  "group_url": "https://t.me/neki002",
+  "announcement_id": 1,
+  "announcement_text": "",
+  "announcement_target": "all",
+  "announcement_devices": []
+}
