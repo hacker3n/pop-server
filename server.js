@@ -542,10 +542,10 @@ app.get(['/api/app-config', '/api/app/config'], async (req, res) => {
   const dbVer = parseInt(cfg.latest_version_code || '48', 10);
   res.json({
     latest_version_code: dbVer < 48 ? 48 : dbVer,
-    latest_version_name: cfg.latest_version_name || '2.6.9.23',
+    latest_version_name: cfg.latest_version_name || '2.6.9.24',
     update_url: 'https://pop-server-production.up.railway.app/download/POP_Final.apk',
     apk_url: 'https://pop-server-production.up.railway.app/download/POP_Final.apk',
-    update_notes: cfg.update_notes || 'Actualizare POP: Buton test anulare (Floating) și reglaj viteză continuu.',
+    update_notes: cfg.update_notes || 'Actualizare TaxiRadar 6: Conturi Yandex multiple, CrowdSurge silențios și stabilitate sporită.',
     telegram: cfg.telegram_support_user || 'neki002',
     group_url: `https://t.me/${cfg.telegram_support_user || 'neki002'}`,
     shared_geocoder: true,
