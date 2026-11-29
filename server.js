@@ -539,10 +539,10 @@ app.post(['/api/activate-device', '/api/license/activate'], async (req, res) => 
 // 3. Remote Config & Live UI Endpoint (Nume Butoane, Prețuri, Telegram)
 app.get(['/api/app-config', '/api/app/config'], async (req, res) => {
   const cfg = await getAppConfig();
-  const dbVer = parseInt(cfg.latest_version_code || '48', 10);
+  const dbVer = parseInt(cfg.latest_version_code || '49', 10);
   res.json({
-    latest_version_code: dbVer < 48 ? 48 : dbVer,
-    latest_version_name: cfg.latest_version_name || '2.6.9.24',
+    latest_version_code: dbVer < 49 ? 49 : dbVer,
+    latest_version_name: cfg.latest_version_name || '2.6.9.25',
     update_url: 'https://pop-server-production.up.railway.app/download/POP_Final.apk',
     apk_url: 'https://pop-server-production.up.railway.app/download/POP_Final.apk',
     update_notes: cfg.update_notes || 'Actualizare TaxiRadar 6: Conturi Yandex multiple, CrowdSurge silențios și stabilitate sporită.',
@@ -891,7 +891,7 @@ app.get('/api/crashes', (req, res) => {
 // ============================================================================
 // 8. Dynamic Remote Core Loader (Anti-Hack / Remote DEX & Separate Subscriptions)
 // ============================================================================
-const CORE_VERSION = "2.6.9.24";
+const CORE_VERSION = "2.6.9.25";
 
 // Verificare Licență Dispozitiv (Radar & Anulare Separate)
 app.post(['/api/core/check', '/api/core/status'], async (req, res) => {
