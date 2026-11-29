@@ -36,7 +36,7 @@ app.use((req, res, next) => {
 });
 
 // ============================================================================
-// BAZA DE DATE - FUNCȚII HELPER (NEON POSTGRESQL)
+// BAZA DE DATE - FUNCȚII HELPER (NEON POSTGRESQLi)
 // ============================================================================
 
 async function dbQuery(text, params) {
