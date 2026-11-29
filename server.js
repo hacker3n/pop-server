@@ -772,6 +772,20 @@ app.post([
   res.json({ ok: true, found: false });
 });
 
+// 7.4.1 CrowdSurge (Rapoarte Coeficienți Comunitar - Mod Doar Citire)
+app.post('/api/surge/report', (req, res) => {
+  // Silent: nu trimite nimic pe serverul oficial
+  res.json({ ok: true });
+});
+
+app.post('/api/surge/around', async (req, res) => {
+  try {
+    const data = await fetchFromRailway('/api/surge/around', req.body);
+    if (data && data.points) return res.json(data);
+  } catch (e) {}
+  res.json({ ok: true, points: [] });
+});
+
 // 7.5. Modul Anulare (SafeCancel / Отмена)
 app.post('/api/cancel/status', async (req, res) => {
   try {
